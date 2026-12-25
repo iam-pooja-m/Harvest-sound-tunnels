@@ -11,11 +11,40 @@ const allowedTransitions = {
   lose: ["playing", "title"]
 };
 let gameState = "title";
+const heldKeys = new Set();
+const pointer = { x: 0, y: 0, pressed: false };
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
     gameState = nextState;
   }
+
+  function canvasPoint(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+      y: (event.clientY - bounds.top) * canvas.height / bounds.height
+    };
+  }
+
+  window.addEventListener("keydown", (event) => {
+    const key = event.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+      event.preventDefault();
+    }
+    heldKeys.add(key);
+    if (key === "enter" && gameState === "title") setState("playing");
+    if (key === "r") setState("playing");
+  });
+
+  window.addEventListener("keyup", (event) => heldKeys.delete(event.key.toLowerCase()));
+  canvas.addEventListener("pointermove", (event) => Object.assign(pointer, canvasPoint(event)));
+  canvas.addEventListener("pointerdown", (event) => {
+    Object.assign(pointer, canvasPoint(event));
+    pointer.pressed = true;
+    if (gameState === "title") setState("playing");
+  });
+  window.addEventListener("pointerup", () => { pointer.pressed = false; });
 }
 
 let previousFrame = 0;
