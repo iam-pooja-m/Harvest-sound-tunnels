@@ -34,6 +34,7 @@ const charges = [];
 let maxCharges = 2;
 let actionRequested = false;
 let currentLevelIndex = 0;
+let audioContext = null;
 const levels = [
   {
     name: "The First Resonance",
@@ -121,6 +122,30 @@ function loadLevel(index) {
 
 loadLevel(0);
 
+function playTone(frequency, duration, type, volume) {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) return;
+  audioContext = audioContext || new AudioContextConstructor();
+  if (audioContext.state === "suspended") audioContext.resume();
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const startAt = audioContext.currentTime;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, startAt);
+  gain.gain.setValueAtTime(0.0001, startAt);
+  gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.02);
+}
+
+function playBandCue(band, duration, type = "sine", volume = 0.07) {
+  const frequencies = { low: 110, mid: 220, high: 440 };
+  playTone(frequencies[band], duration, type, volume);
+}
+
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
     gameState = nextState;
@@ -139,9 +164,11 @@ function advanceFromOverlay() {
   if (gameState === "title") {
     loadLevel(0);
     setState("playing");
+    playBandCue("mid", 0.2);
   } else if (gameState === "levelClear" && currentLevelIndex === 0) {
     loadLevel(1);
     setState("playing");
+    playBandCue("high", 0.28);
   } else if (gameState === "levelClear") {
     setState("win");
   } else if (gameState === "win" || gameState === "lose") {
@@ -250,6 +277,7 @@ function update(dt) {
         charges[0] === tunnel.requiredBand && tunnel.activeFor <= 0) {
       tunnel.band = charges.shift();
       tunnel.activeFor = tunnel.duration;
+      playBandCue(tunnel.band, 0.32, "triangle", 0.09);
     }
   }
   if (!traversal) {
@@ -270,6 +298,9 @@ function update(dt) {
       player.y > zone.y && player.y < zone.y + zone.height;
     if (inZone && signal.band !== zone.band && signal.shieldBand !== zone.band) {
       signal.stability = Math.max(0, signal.stability - 3 * dt);
+      if (Math.floor(roomTime * 2) !== Math.floor((roomTime - dt) * 2)) {
+        playTone(70, 0.08, "sawtooth", 0.018);
+      }
     }
   }
   for (const blocker of blockers) {
@@ -314,6 +345,7 @@ function update(dt) {
   if (effectIndex >= 0 && charges.length < maxCharges &&
       (actionRequested || pointer.clicked || Math.hypot(player.x - effects[effectIndex].x, player.y - effects[effectIndex].y) < 20)) {
     charges.push(effects[effectIndex].band);
+    playBandCue(effects[effectIndex].band, 0.18);
     effects.splice(effectIndex, 1);
   }
   actionRequested = false;
