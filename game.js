@@ -30,6 +30,13 @@ let effects = [
   { x: 280, y: 270, band: "high", ttl: 24, maxTtl: 24 },
   { x: 652, y: 382, band: "low", ttl: 30, maxTtl: 30 }
 ];
+const effectSpawnPoints = [
+  { x: 280, y: 270, band: "high" },
+  { x: 652, y: 382, band: "low" },
+  { x: 700, y: 170, band: "mid" }
+];
+let effectSpawnTimer = 7;
+let nextEffectSpawn = 0;
 const charges = [];
 const maxCharges = 2;
 let actionRequested = false;
@@ -75,6 +82,17 @@ function update(dt) {
   if (gameState !== "playing") return;
   for (const effect of effects) effect.ttl -= dt;
   effects = effects.filter((effect) => effect.ttl > 0);
+  effectSpawnTimer -= dt;
+  if (effectSpawnTimer <= 0) {
+    if (effects.length < 2) {
+      const spawn = effectSpawnPoints[nextEffectSpawn % effectSpawnPoints.length];
+      effects.push({ ...spawn, ttl: 22, maxTtl: 22 });
+      nextEffectSpawn += 1;
+      effectSpawnTimer = 7;
+    } else {
+      effectSpawnTimer = 2;
+    }
+  }
   if (signal.stability <= 0) {
     signal.stability = 0;
     setState("lose");
@@ -241,13 +259,16 @@ function draw() {
       for (const effect of effects) {
         const color = bandColors[effect.band];
         const fraction = effect.ttl / effect.maxTtl;
+        const warning = effect.ttl <= 1.5;
+        const radius = warning ? 12 * Math.max(0.35, effect.ttl / 1.5) : 12;
+        ctx.globalAlpha = warning ? Math.max(0.25, effect.ttl / 1.5) : 1;
         ctx.beginPath();
         ctx.arc(effect.x, effect.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction);
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(effect.x, effect.y, 12, 0, Math.PI * 2);
+        ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
         ctx.fillStyle = `${color}33`;
         ctx.fill();
         ctx.strokeStyle = color;
@@ -257,6 +278,12 @@ function draw() {
         ctx.font = "bold 10px Trebuchet MS, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(effect.band[0].toUpperCase(), effect.x, effect.y + 3.5);
+        if (warning) {
+          ctx.fillStyle = "#f4d79d";
+          ctx.font = "8px Trebuchet MS, sans-serif";
+          ctx.fillText("VANISH", effect.x, effect.y - 22);
+        }
+        ctx.globalAlpha = 1;
       }
       ctx.stroke();
     }
