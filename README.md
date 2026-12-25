@@ -60,8 +60,8 @@ The three resonance bands are **low**, **mid**, and **high**. Distortion fields 
 ### Stage 6 — Polish, QA & Release
 - [x] 28. Sprite polish and wave particles
 - [x] 29. Balance and edge-case playtest
-- [ ] 30. Cleanup and release
+- [x] 30. Cleanup and release
 
 ## QA notes
 
-Verified in-browser from the standalone `index.html`: Level 1 delivery using keyboard controls, echo harvesting and tunnel traversal using mouse targeting, Level 2 loading, and keyboard restart. The browser reported no JavaScript runtime errors during these checks.
+Verified in-browser from the standalone `index.html`: Level 1 delivery using keyboard controls; mouse-directed delivery through both levels; keyboard restart; and Level 2 loading. The browser reported no JavaScript runtime errors during these checks.
