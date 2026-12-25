@@ -15,6 +15,10 @@ const heldKeys = new Set();
 const pointer = { x: 0, y: 0, pressed: false };
 const player = { x: 118, y: 270, vx: 0, vy: 0, radius: 12, acceleration: 570, maxSpeed: 220 };
 const signal = { stability: 100, band: "mid", shieldBand: null };
+const distortionZones = [
+  { x: 350, y: 90, width: 238, height: 398, band: "high", label: "HIGH HARMONIC" }
+];
+const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -90,6 +94,28 @@ function draw() {
   ctx.strokeStyle = "rgba(120, 203, 195, 0.15)";
   ctx.lineWidth = 1;
   ctx.strokeRect(18.5, 76.5, canvas.width - 37, canvas.height - 97);
+  for (const zone of distortionZones) {
+    ctx.fillStyle = "rgba(196, 140, 255, 0.09)";
+    ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+    ctx.strokeStyle = "rgba(196, 140, 255, 0.48)";
+    ctx.setLineDash([6, 7]);
+    ctx.strokeRect(zone.x + 0.5, zone.y + 0.5, zone.width - 1, zone.height - 1);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#d7b9fa";
+    ctx.font = "10px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(zone.label, zone.x + zone.width / 2, zone.y + 17);
+    ctx.strokeStyle = "rgba(196, 140, 255, 0.23)";
+    for (let y = zone.y + 36; y < zone.y + zone.height - 12; y += 28) {
+      ctx.beginPath();
+      for (let x = zone.x + 10; x <= zone.x + zone.width - 10; x += 5) {
+        const waveY = y + Math.sin(x * 0.035 + y * 0.01) * 4;
+        if (x === zone.x + 10) ctx.moveTo(x, waveY);
+        else ctx.lineTo(x, waveY);
+      }
+      ctx.stroke();
+    }
+  }
   ctx.fillStyle = "#d7e8df";
   ctx.font = "12px Trebuchet MS, sans-serif";
   ctx.textAlign = "left";
