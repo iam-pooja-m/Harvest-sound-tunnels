@@ -21,32 +21,32 @@ The three resonance bands are **low**, **mid**, and **high**. Distortion fields 
 ## 30-phase checklist
 
 ### Stage 1 — Foundation & Scene Setup
-- [ ] 01. Repository scaffold and README
-- [ ] 02. Single-screen canvas and scaling
-- [ ] 03. Clamped delta-time game loop
-- [ ] 04. Top-level state machine
-- [ ] 05. Hybrid keyboard and mouse input
+- [x] 01. Repository scaffold and README
+- [x] 02. Single-screen canvas and scaling
+- [x] 03. Clamped delta-time game loop
+- [x] 04. Top-level state machine
+- [x] 05. Hybrid keyboard and mouse input
 
 ### Stage 2 — Fragile Signal & Frequency System
-- [ ] 06. Carrier movement and physics
-- [ ] 07. Signal stability and frequency
-- [ ] 08. Frequency distortion zones
-- [ ] 09. Distortion matching and drain
-- [ ] 10. Emitter and receiver
-- [ ] 11. Delivery lock-in
+- [x] 06. Carrier movement and physics
+- [x] 07. Signal stability and frequency
+- [x] 08. Frequency distortion zones
+- [x] 09. Distortion matching and drain
+- [x] 10. Emitter and receiver
+- [x] 11. Delivery lock-in
 
 ### Stage 3 — Harvest-Driven Sound Tunnels
-- [ ] 12. Timed environmental effects
-- [ ] 13. Harvest collision and charge buffer
-- [ ] 14. Paired sound tunnel anchors
-- [ ] 15. Tunnel activation and lifespan
-- [ ] 16. Tunnel traversal and shielding
-- [ ] 17. Expiry warnings and respawn feedback
+- [x] 12. Timed environmental effects
+- [x] 13. Harvest collision and charge buffer
+- [x] 14. Paired sound tunnel anchors
+- [x] 15. Tunnel activation and lifespan
+- [x] 16. Tunnel traversal and shielding
+- [x] 17. Expiry warnings and respawn feedback
 
 ### Stage 4 — Level Construction
-- [ ] 18. Declarative level schema
-- [ ] 19. Level 1 starter layout
-- [ ] 20. Guided visual cues
+- [x] 18. Declarative level schema
+- [x] 19. Level 1 starter layout
+- [x] 20. Guided visual cues
 - [ ] 21. Level 2 multi-band layout
 - [ ] 22. Moving blockers
 - [ ] 23. Blocker collision and penalty
