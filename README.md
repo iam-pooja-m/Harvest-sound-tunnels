@@ -48,7 +48,7 @@ The three resonance bands are **low**, **mid**, and **high**. Distortion fields 
 - [x] 19. Level 1 starter layout
 - [x] 20. Guided visual cues
 - [x] 21. Level 2 multi-band layout
-- [ ] 22. Moving blockers
+- [x] 22. Moving blockers
 - [ ] 23. Blocker collision and penalty
 
 ### Stage 5 — HUD, Audio & Overlays

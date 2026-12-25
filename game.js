@@ -26,6 +26,8 @@ let effects;
 let effectSpawnPoints;
 let effectSpawnTimer = 7;
 let nextEffectSpawn = 0;
+let roomTime = 0;
+let blockers = [];
 const charges = [];
 let maxCharges = 2;
 let actionRequested = false;
@@ -105,6 +107,8 @@ function loadLevel(index) {
   effectSpawnPoints = level.spawnPoints;
   effectSpawnTimer = level.spawnCadence;
   nextEffectSpawn = 0;
+  roomTime = 0;
+  blockers = level.blockerPaths.map((blocker) => ({ ...blocker, x: blocker.x, y: blocker.y }));
   maxCharges = level.maxCharges;
   charges.length = 0;
   dockTimer = 0;
@@ -152,6 +156,7 @@ let previousFrame = 0;
 
 function update(dt) {
   if (gameState !== "playing") return;
+  roomTime += dt;
   for (const effect of effects) effect.ttl -= dt;
   effects = effects.filter((effect) => effect.ttl > 0);
   effectSpawnTimer -= dt;
@@ -233,6 +238,11 @@ function update(dt) {
     if (inZone && signal.band !== zone.band && signal.shieldBand !== zone.band) {
       signal.stability = Math.max(0, signal.stability - 3 * dt);
     }
+  }
+  for (const blocker of blockers) {
+    const offset = Math.sin(roomTime * blocker.speed) * blocker.range;
+    blocker.currentX = blocker.x + (blocker.axis === "x" ? offset : 0);
+    blocker.currentY = blocker.y + (blocker.axis === "y" ? offset : 0);
   }
   const effectIndex = effects.findIndex((effect) =>
     Math.hypot(player.x - effect.x, player.y - effect.y) < 28 ||
@@ -329,6 +339,18 @@ function draw() {
       }
       ctx.stroke();
     }
+  }
+
+  for (const blocker of blockers) {
+    ctx.fillStyle = "rgba(242, 165, 111, 0.2)";
+    ctx.fillRect(blocker.currentX, blocker.currentY, blocker.width, blocker.height);
+    ctx.strokeStyle = "#f1ab65";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(blocker.currentX + 0.5, blocker.currentY + 0.5, blocker.width - 1, blocker.height - 1);
+    ctx.beginPath();
+    ctx.moveTo(blocker.currentX + 8, blocker.currentY + blocker.height / 2);
+    ctx.lineTo(blocker.currentX + blocker.width - 8, blocker.currentY + blocker.height / 2);
+    ctx.stroke();
   }
 
   for (const effect of effects) {
