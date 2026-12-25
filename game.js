@@ -514,8 +514,8 @@ function draw() {
     ctx.fillStyle = "#79e4d4";
     ctx.fillText("Press Enter or click to begin", canvas.width / 2, 322);
   } else if (gameState !== "playing") {
-    const message = gameState === "levelClear" ? "CHAMBER DELIVERED" :
-      gameState === "win" ? "THE SIGNAL FOUND ITS WAY HOME" : "THE SIGNAL HAS FADED";
+    const message = gameState === "levelClear" ? `LEVEL ${currentLevelIndex + 1} CLEAR` :
+      gameState === "win" ? "THE SIGNAL FOUND ITS WAY HOME" : "SIGNAL COLLAPSED";
     ctx.fillStyle = "rgba(5, 15, 24, 0.82)";
     ctx.fillRect(220, 190, 520, 160);
     ctx.textAlign = "center";
@@ -524,7 +524,10 @@ function draw() {
     ctx.fillText(message, canvas.width / 2, 260);
     ctx.fillStyle = "#9cb8ba";
     ctx.font = "14px Trebuchet MS, sans-serif";
-    ctx.fillText("Press R to try again", canvas.width / 2, 300);
+    const detail = gameState === "levelClear" && currentLevelIndex === 0 ? "Press Enter to enter the Split Chord" :
+      gameState === "win" ? `Signal delivered at ${Math.ceil(signal.stability)}% stability. Press Enter to replay.` :
+      gameState === "lose" ? "Press Enter or R to try the chamber again." : "Press Enter to replay.";
+    ctx.fillText(detail, canvas.width / 2, 300);
   } else {
     ctx.textAlign = "right";
     ctx.fillStyle = "#9cb8ba";
