@@ -57,6 +57,13 @@ let previousFrame = 0;
 
 function update(dt) {
   if (gameState !== "playing") return;
+  for (const zone of distortionZones) {
+    const inZone = player.x > zone.x && player.x < zone.x + zone.width &&
+      player.y > zone.y && player.y < zone.y + zone.height;
+    if (inZone && signal.band !== zone.band && signal.shieldBand !== zone.band) {
+      signal.stability = Math.max(0, signal.stability - 3 * dt);
+    }
+  }
   if (signal.stability <= 0) {
     signal.stability = 0;
     setState("lose");
