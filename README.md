@@ -53,7 +53,7 @@ The three resonance bands are **low**, **mid**, and **high**. Distortion fields 
 
 ### Stage 5 — HUD, Audio & Overlays
 - [x] 24. Compact HUD
-- [ ] 25. Restart button and reset
+- [x] 25. Restart button and reset
 - [ ] 26. Win, clear, and lose overlays
 - [ ] 27. Web Audio frequency cues
 

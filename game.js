@@ -127,6 +127,29 @@ function setState(nextState) {
   }
 }
 
+function restartLevel() {
+  loadLevel(currentLevelIndex);
+  heldKeys.clear();
+  actionRequested = false;
+  pointer.clicked = false;
+  setState("playing");
+}
+
+function advanceFromOverlay() {
+  if (gameState === "title") {
+    loadLevel(0);
+    setState("playing");
+  } else if (gameState === "levelClear" && currentLevelIndex === 0) {
+    loadLevel(1);
+    setState("playing");
+  } else if (gameState === "levelClear") {
+    setState("win");
+  } else if (gameState === "win" || gameState === "lose") {
+    loadLevel(0);
+    setState("playing");
+  }
+}
+
 function canvasPoint(event) {
   const bounds = canvas.getBoundingClientRect();
   return {
@@ -137,13 +160,14 @@ function canvasPoint(event) {
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
+  if (event.repeat && ["e", " ", "r", "enter"].includes(key)) return;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
     event.preventDefault();
   }
   heldKeys.add(key);
   if (key === "e" || key === " ") actionRequested = true;
-  if (key === "enter" && gameState === "title") setState("playing");
-  if (key === "r") setState("playing");
+  if (key === "enter") advanceFromOverlay();
+  if (key === "r") restartLevel();
 });
 
 window.addEventListener("keyup", (event) => heldKeys.delete(event.key.toLowerCase()));
@@ -152,7 +176,11 @@ canvas.addEventListener("pointerdown", (event) => {
   Object.assign(pointer, canvasPoint(event));
   pointer.pressed = true;
   pointer.clicked = true;
-  if (gameState === "title") setState("playing");
+  if (pointer.x >= 820 && pointer.x <= 934 && pointer.y >= 8 && pointer.y <= 32) {
+    restartLevel();
+  } else if (gameState !== "playing") {
+    advanceFromOverlay();
+  }
 });
 window.addEventListener("pointerup", () => { pointer.pressed = false; });
 
@@ -452,6 +480,14 @@ function draw() {
   ctx.fillText(`CHARGES ${charges.length}/${maxCharges}`, 350, 66);
   ctx.textAlign = "right";
   ctx.fillText(`${Math.floor(elapsedTime / 60).toString().padStart(2, "0")}:${Math.floor(elapsedTime % 60).toString().padStart(2, "0")}`, canvas.width - 26, 66);
+  ctx.fillStyle = "rgba(121, 228, 212, 0.1)";
+  ctx.fillRect(820, 8, 114, 24);
+  ctx.strokeStyle = "rgba(121, 228, 212, 0.55)";
+  ctx.strokeRect(820.5, 8.5, 113, 23);
+  ctx.fillStyle = "#baf7e6";
+  ctx.textAlign = "center";
+  ctx.font = "10px Trebuchet MS, sans-serif";
+  ctx.fillText("RESTART  [R]", 877, 24);
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(121, 228, 212, 0.15)";
