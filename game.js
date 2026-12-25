@@ -14,6 +14,7 @@ let gameState = "title";
 const heldKeys = new Set();
 const pointer = { x: 0, y: 0, pressed: false };
 const player = { x: 118, y: 270, vx: 0, vy: 0, radius: 12, acceleration: 570, maxSpeed: 220 };
+const signal = { stability: 100, band: "mid", shieldBand: null };
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -52,6 +53,11 @@ let previousFrame = 0;
 
 function update(dt) {
   if (gameState !== "playing") return;
+  if (signal.stability <= 0) {
+    signal.stability = 0;
+    setState("lose");
+    return;
+  }
   let dx = 0;
   let dy = 0;
   if (heldKeys.has("a") || heldKeys.has("arrowleft")) dx -= 1;
@@ -84,6 +90,10 @@ function draw() {
   ctx.strokeStyle = "rgba(120, 203, 195, 0.15)";
   ctx.lineWidth = 1;
   ctx.strokeRect(18.5, 76.5, canvas.width - 37, canvas.height - 97);
+  ctx.fillStyle = "#d7e8df";
+  ctx.font = "12px Trebuchet MS, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(`SIGNAL ${Math.ceil(signal.stability)}%  ·  ${signal.band.toUpperCase()}`, 26, 64);
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(121, 228, 212, 0.15)";
