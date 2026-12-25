@@ -1,0 +1,93 @@
+:root {
+  color-scheme: dark;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  background: #081320;
+  color: #e5f3f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(33, 89, 103, 0.28), transparent 58%),
+    #081320;
+}
+
+.game-shell {
+  width: min(100vw, 1280px);
+  padding: 14px clamp(12px, 3vw, 36px) 12px;
+}
+
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto 10px;
+  max-width: 960px;
+}
+
+.masthead h1 {
+  margin: 0;
+  color: #f2ead7;
+  font-size: clamp(18px, 3vw, 27px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.masthead h1 span {
+  color: #79e4d4;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #8ba4ae;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 112px);
+  border: 1px solid rgba(156, 224, 213, 0.24);
+  border-radius: 10px;
+  background: #0b1c2a;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.38);
+}
+
+.hint {
+  max-width: 960px;
+  margin: 9px auto 0;
+  color: #8499a2;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 540px) {
+  .masthead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .eyebrow {
+    font-size: 8px;
+  }
+}
