@@ -59,13 +59,26 @@ const levels = [
     source: { x: 76, y: 270, radius: 26 },
     receiver: { x: 884, y: 270, radius: 31 },
     stability: 100,
-    maxCharges: 1,
-    distortionZones: [],
-    effects: [],
-    spawnPoints: [],
+    maxCharges: 2,
+    distortionZones: [
+      { x: 255, y: 90, width: 150, height: 398, band: "low", label: "LOW RESONANCE" },
+      { x: 585, y: 90, width: 155, height: 398, band: "high", label: "HIGH RESONANCE" }
+    ],
+    effects: [
+      { x: 165, y: 178, band: "low", lifetime: 20 },
+      { x: 462, y: 270, band: "high", lifetime: 18 }
+    ],
+    spawnPoints: [
+      { x: 165, y: 178, band: "low" },
+      { x: 462, y: 270, band: "high" }
+    ],
     spawnCadence: 5,
-    tunnels: [],
-    blockerPaths: []
+    spawnLifetime: 18,
+    tunnels: [
+      { id: "undertone", entry: { x: 225, y: 270 }, exit: { x: 435, y: 270 }, requiredBand: "low", duration: 7 },
+      { id: "overtone", entry: { x: 545, y: 270 }, exit: { x: 775, y: 270 }, requiredBand: "high", duration: 7 }
+    ],
+    blockerPaths: [{ x: 495, y: 174, width: 70, height: 15, axis: "y", range: 74, speed: 0.9 }]
   }
 ];
 
