@@ -35,6 +35,8 @@ let maxCharges = 2;
 let actionRequested = false;
 let currentLevelIndex = 0;
 let audioContext = null;
+let particles = [];
+let trailTimer = 0;
 const levels = [
   {
     name: "The First Resonance",
@@ -114,10 +116,27 @@ function loadLevel(index) {
   elapsedTime = 0;
   blockers = level.blockerPaths.map((blocker) => ({ ...blocker, x: blocker.x, y: blocker.y }));
   hitCooldown = 0;
+  particles = [];
+  trailTimer = 0;
   maxCharges = level.maxCharges;
   charges.length = 0;
   dockTimer = 0;
   traversal = null;
+}
+
+function burstParticles(x, y, color, count) {
+  for (let index = 0; index < count; index += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 30 + Math.random() * 90;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.35 + Math.random() * 0.55,
+      maxLife: 0.9,
+      color
+    });
+  }
 }
 
 loadLevel(0);
@@ -214,9 +233,22 @@ window.addEventListener("pointerup", () => { pointer.pressed = false; });
 let previousFrame = 0;
 
 function update(dt) {
+  for (const particle of particles) {
+    particle.life -= dt;
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.vx *= Math.exp(-2 * dt);
+    particle.vy *= Math.exp(-2 * dt);
+  }
+  particles = particles.filter((particle) => particle.life > 0);
   if (gameState !== "playing") return;
   roomTime += dt;
   elapsedTime += dt;
+  trailTimer -= dt;
+  if (!traversal && Math.hypot(player.vx, player.vy) > 35 && trailTimer <= 0) {
+    burstParticles(player.x, player.y, bandColors[signal.band], 1);
+    trailTimer = 0.065;
+  }
   for (const effect of effects) effect.ttl -= dt;
   effects = effects.filter((effect) => effect.ttl > 0);
   effectSpawnTimer -= dt;
@@ -246,6 +278,7 @@ function update(dt) {
     if (t >= 1) {
       player.x = traversal.exit.x;
       player.y = traversal.exit.y;
+      burstParticles(player.x, player.y, bandColors[traversal.band], 14);
       traversal = null;
       signal.shieldBand = null;
     }
@@ -346,13 +379,17 @@ function update(dt) {
       (actionRequested || pointer.clicked || Math.hypot(player.x - effects[effectIndex].x, player.y - effects[effectIndex].y) < 20)) {
     charges.push(effects[effectIndex].band);
     playBandCue(effects[effectIndex].band, 0.18);
+    burstParticles(effects[effectIndex].x, effects[effectIndex].y, bandColors[effects[effectIndex].band], 12);
     effects.splice(effectIndex, 1);
   }
   actionRequested = false;
   pointer.clicked = false;
   if (Math.hypot(player.x - receiver.x, player.y - receiver.y) < receiver.radius + 8 && signal.stability > 0) {
     dockTimer += dt;
-    if (dockTimer >= 1.2) setState("levelClear");
+    if (dockTimer >= 1.2) {
+      setState("levelClear");
+      burstParticles(receiver.x, receiver.y, "#f1c58c", 28);
+    }
   } else {
     dockTimer = 0;
   }
@@ -402,8 +439,9 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
     for (const [anchor, label] of [[tunnel.entry, "IN"], [tunnel.exit, "OUT"]]) {
+      const pulse = tunnel.activeFor > 0 ? Math.sin(roomTime * 9) * 3 : 0;
       ctx.beginPath();
-      ctx.arc(anchor.x, anchor.y, 18, 0, Math.PI * 2);
+      ctx.arc(anchor.x, anchor.y, 18 + pulse, 0, Math.PI * 2);
       ctx.strokeStyle = tunnel.activeFor > 0 ? bandColors[tunnel.band] : "rgba(200, 224, 215, 0.42)";
       ctx.lineWidth = 2;
       ctx.stroke();
@@ -475,6 +513,15 @@ function draw() {
     }
     ctx.globalAlpha = 1;
   }
+
+  for (const particle of particles) {
+    ctx.globalAlpha = Math.min(1, particle.life / particle.maxLife);
+    ctx.fillStyle = particle.color;
+    ctx.beginPath();
+    ctx.arc(particle.x, particle.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 
   if (currentLevelIndex === 0 && tunnels[0]) {
     const echo = effects.find((effect) => effect.band === tunnels[0].requiredBand);

@@ -58,6 +58,6 @@ The three resonance bands are **low**, **mid**, and **high**. Distortion fields 
 - [x] 27. Web Audio frequency cues
 
 ### Stage 6 — Polish, QA & Release
-- [ ] 28. Sprite polish and wave particles
+- [x] 28. Sprite polish and wave particles
 - [ ] 29. Balance and edge-case playtest
 - [ ] 30. Cleanup and release
