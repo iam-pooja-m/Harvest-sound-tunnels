@@ -22,7 +22,7 @@ const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
 const source = { x: 76, y: 270, radius: 26 };
 const receiver = { x: 884, y: 270, radius: 31 };
 const tunnels = [
-  { id: "chime", entry: { x: 320, y: 270 }, exit: { x: 620, y: 270 }, band: "high", activeFor: 0, duration: 8 }
+  { id: "chime", entry: { x: 320, y: 270 }, exit: { x: 620, y: 270 }, band: null, requiredBand: "high", activeFor: 0, duration: 8 }
 ];
 let dockTimer = 0;
 let effects = [
@@ -105,6 +105,15 @@ function update(dt) {
   player.vy *= damping;
   player.x = Math.max(player.radius + 18, Math.min(canvas.width - player.radius - 18, player.x + player.vx * dt));
   player.y = Math.max(92, Math.min(canvas.height - player.radius - 22, player.y + player.vy * dt));
+  for (const tunnel of tunnels) {
+    tunnel.activeFor = Math.max(0, tunnel.activeFor - dt);
+    if (actionRequested && charges.length > 0 &&
+        Math.hypot(player.x - tunnel.entry.x, player.y - tunnel.entry.y) < 46 &&
+        charges[0] === tunnel.requiredBand && tunnel.activeFor <= 0) {
+      tunnel.band = charges.shift();
+      tunnel.activeFor = tunnel.duration;
+    }
+  }
   const effectIndex = effects.findIndex((effect) =>
     Math.hypot(player.x - effect.x, player.y - effect.y) < 28 ||
     (pointer.clicked && Math.hypot(pointer.x - effect.x, pointer.y - effect.y) < 26 &&
@@ -161,8 +170,8 @@ function draw() {
   ctx.fillText("DOCK", receiver.x, receiver.y + 48);
   for (const tunnel of tunnels) {
     ctx.setLineDash([4, 8]);
-    ctx.strokeStyle = "rgba(121, 228, 212, 0.2)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = tunnel.activeFor > 0 ? `${bandColors[tunnel.band]}aa` : "rgba(121, 228, 212, 0.2)";
+    ctx.lineWidth = tunnel.activeFor > 0 ? 4 : 2;
     ctx.beginPath();
     ctx.moveTo(tunnel.entry.x, tunnel.entry.y);
     ctx.quadraticCurveTo((tunnel.entry.x + tunnel.exit.x) / 2, tunnel.entry.y - 90, tunnel.exit.x, tunnel.exit.y);
