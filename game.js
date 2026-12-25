@@ -25,6 +25,7 @@ const tunnels = [
   { id: "chime", entry: { x: 320, y: 270 }, exit: { x: 620, y: 270 }, band: null, requiredBand: "high", activeFor: 0, duration: 8 }
 ];
 let dockTimer = 0;
+let traversal = null;
 let effects = [
   { x: 280, y: 270, band: "high", ttl: 24, maxTtl: 24 },
   { x: 652, y: 382, band: "low", ttl: 30, maxTtl: 30 }
@@ -74,37 +75,46 @@ function update(dt) {
   if (gameState !== "playing") return;
   for (const effect of effects) effect.ttl -= dt;
   effects = effects.filter((effect) => effect.ttl > 0);
-  for (const zone of distortionZones) {
-    const inZone = player.x > zone.x && player.x < zone.x + zone.width &&
-      player.y > zone.y && player.y < zone.y + zone.height;
-    if (inZone && signal.band !== zone.band && signal.shieldBand !== zone.band) {
-      signal.stability = Math.max(0, signal.stability - 3 * dt);
-    }
-  }
   if (signal.stability <= 0) {
     signal.stability = 0;
     setState("lose");
     return;
   }
-  let dx = 0;
-  let dy = 0;
-  if (heldKeys.has("a") || heldKeys.has("arrowleft")) dx -= 1;
-  if (heldKeys.has("d") || heldKeys.has("arrowright")) dx += 1;
-  if (heldKeys.has("w") || heldKeys.has("arrowup")) dy -= 1;
-  if (heldKeys.has("s") || heldKeys.has("arrowdown")) dy += 1;
-  const magnitude = Math.hypot(dx, dy) || 1;
-  player.vx += dx / magnitude * player.acceleration * dt;
-  player.vy += dy / magnitude * player.acceleration * dt;
-  const speed = Math.hypot(player.vx, player.vy);
-  if (speed > player.maxSpeed) {
-    player.vx *= player.maxSpeed / speed;
-    player.vy *= player.maxSpeed / speed;
+  if (traversal) {
+    traversal.progress = Math.min(1, traversal.progress + dt / 1.25);
+    const t = traversal.progress;
+    const inverse = 1 - t;
+    player.x = inverse * inverse * traversal.entry.x + 2 * inverse * t * traversal.control.x + t * t * traversal.exit.x;
+    player.y = inverse * inverse * traversal.entry.y + 2 * inverse * t * traversal.control.y + t * t * traversal.exit.y;
+    signal.band = traversal.band;
+    signal.shieldBand = traversal.band;
+    if (t >= 1) {
+      player.x = traversal.exit.x;
+      player.y = traversal.exit.y;
+      traversal = null;
+      signal.shieldBand = null;
+    }
+  } else {
+    let dx = 0;
+    let dy = 0;
+    if (heldKeys.has("a") || heldKeys.has("arrowleft")) dx -= 1;
+    if (heldKeys.has("d") || heldKeys.has("arrowright")) dx += 1;
+    if (heldKeys.has("w") || heldKeys.has("arrowup")) dy -= 1;
+    if (heldKeys.has("s") || heldKeys.has("arrowdown")) dy += 1;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    player.vx += dx / magnitude * player.acceleration * dt;
+    player.vy += dy / magnitude * player.acceleration * dt;
+    const speed = Math.hypot(player.vx, player.vy);
+    if (speed > player.maxSpeed) {
+      player.vx *= player.maxSpeed / speed;
+      player.vy *= player.maxSpeed / speed;
+    }
+    const damping = Math.exp(-4.2 * dt);
+    player.vx *= damping;
+    player.vy *= damping;
+    player.x = Math.max(player.radius + 18, Math.min(canvas.width - player.radius - 18, player.x + player.vx * dt));
+    player.y = Math.max(92, Math.min(canvas.height - player.radius - 22, player.y + player.vy * dt));
   }
-  const damping = Math.exp(-4.2 * dt);
-  player.vx *= damping;
-  player.vy *= damping;
-  player.x = Math.max(player.radius + 18, Math.min(canvas.width - player.radius - 18, player.x + player.vx * dt));
-  player.y = Math.max(92, Math.min(canvas.height - player.radius - 22, player.y + player.vy * dt));
   for (const tunnel of tunnels) {
     tunnel.activeFor = Math.max(0, tunnel.activeFor - dt);
     if (actionRequested && charges.length > 0 &&
@@ -112,6 +122,26 @@ function update(dt) {
         charges[0] === tunnel.requiredBand && tunnel.activeFor <= 0) {
       tunnel.band = charges.shift();
       tunnel.activeFor = tunnel.duration;
+    }
+  }
+  if (!traversal) {
+    const openTunnel = tunnels.find((tunnel) => tunnel.activeFor > 0 &&
+      Math.hypot(player.x - tunnel.entry.x, player.y - tunnel.entry.y) < 22);
+    if (openTunnel) {
+      traversal = {
+        entry: openTunnel.entry,
+        exit: openTunnel.exit,
+        control: { x: (openTunnel.entry.x + openTunnel.exit.x) / 2, y: openTunnel.entry.y - 90 },
+        band: openTunnel.band,
+        progress: 0
+      };
+    }
+  }
+  for (const zone of distortionZones) {
+    const inZone = player.x > zone.x && player.x < zone.x + zone.width &&
+      player.y > zone.y && player.y < zone.y + zone.height;
+    if (inZone && signal.band !== zone.band && signal.shieldBand !== zone.band) {
+      signal.stability = Math.max(0, signal.stability - 3 * dt);
     }
   }
   const effectIndex = effects.findIndex((effect) =>
