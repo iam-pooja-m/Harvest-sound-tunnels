@@ -15,31 +15,90 @@ const heldKeys = new Set();
 const pointer = { x: 0, y: 0, pressed: false, clicked: false };
 const player = { x: 118, y: 270, vx: 0, vy: 0, radius: 12, acceleration: 570, maxSpeed: 220 };
 const signal = { stability: 100, band: "mid", shieldBand: null };
-const distortionZones = [
-  { x: 350, y: 90, width: 238, height: 398, band: "high", label: "HIGH HARMONIC" }
-];
 const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
-const source = { x: 76, y: 270, radius: 26 };
-const receiver = { x: 884, y: 270, radius: 31 };
-const tunnels = [
-  { id: "chime", entry: { x: 320, y: 270 }, exit: { x: 620, y: 270 }, band: null, requiredBand: "high", activeFor: 0, duration: 8 }
-];
 let dockTimer = 0;
 let traversal = null;
-let effects = [
-  { x: 280, y: 270, band: "high", ttl: 24, maxTtl: 24 },
-  { x: 652, y: 382, band: "low", ttl: 30, maxTtl: 30 }
-];
-const effectSpawnPoints = [
-  { x: 280, y: 270, band: "high" },
-  { x: 652, y: 382, band: "low" },
-  { x: 700, y: 170, band: "mid" }
-];
+let source;
+let receiver;
+let distortionZones;
+let tunnels;
+let effects;
+let effectSpawnPoints;
 let effectSpawnTimer = 7;
 let nextEffectSpawn = 0;
 const charges = [];
-const maxCharges = 2;
+let maxCharges = 2;
 let actionRequested = false;
+let currentLevelIndex = 0;
+const levels = [
+  {
+    name: "The First Resonance",
+    start: { x: 118, y: 270 },
+    source: { x: 76, y: 270, radius: 26 },
+    receiver: { x: 884, y: 270, radius: 31 },
+    stability: 100,
+    maxCharges: 2,
+    distortionZones: [{ x: 350, y: 90, width: 238, height: 398, band: "high", label: "HIGH HARMONIC" }],
+    effects: [
+      { x: 280, y: 270, band: "high", lifetime: 24 },
+      { x: 652, y: 382, band: "low", lifetime: 30 }
+    ],
+    spawnPoints: [
+      { x: 280, y: 270, band: "high" },
+      { x: 652, y: 382, band: "low" },
+      { x: 700, y: 170, band: "mid" }
+    ],
+    spawnCadence: 7,
+    spawnLifetime: 22,
+    tunnels: [{ id: "chime", entry: { x: 320, y: 270 }, exit: { x: 620, y: 270 }, requiredBand: "high", duration: 8 }],
+    blockerPaths: []
+  },
+  {
+    name: "The Split Chord",
+    start: { x: 118, y: 270 },
+    source: { x: 76, y: 270, radius: 26 },
+    receiver: { x: 884, y: 270, radius: 31 },
+    stability: 100,
+    maxCharges: 1,
+    distortionZones: [],
+    effects: [],
+    spawnPoints: [],
+    spawnCadence: 5,
+    tunnels: [],
+    blockerPaths: []
+  }
+];
+
+function loadLevel(index) {
+  currentLevelIndex = index;
+  const level = levels[index];
+  Object.assign(player, level.start, { vx: 0, vy: 0 });
+  Object.assign(signal, { stability: level.stability, band: "mid", shieldBand: null });
+  source = { ...level.source };
+  receiver = { ...level.receiver };
+  distortionZones = level.distortionZones.map((zone) => ({ ...zone }));
+  tunnels = level.tunnels.map((tunnel) => ({
+    ...tunnel,
+    entry: { ...tunnel.entry },
+    exit: { ...tunnel.exit },
+    band: null,
+    activeFor: 0
+  }));
+  effects = level.effects.map((effect) => ({
+    ...effect,
+    ttl: effect.lifetime,
+    maxTtl: effect.lifetime
+  }));
+  effectSpawnPoints = level.spawnPoints;
+  effectSpawnTimer = level.spawnCadence;
+  nextEffectSpawn = 0;
+  maxCharges = level.maxCharges;
+  charges.length = 0;
+  dockTimer = 0;
+  traversal = null;
+}
+
+loadLevel(0);
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -86,9 +145,9 @@ function update(dt) {
   if (effectSpawnTimer <= 0) {
     if (effects.length < 2) {
       const spawn = effectSpawnPoints[nextEffectSpawn % effectSpawnPoints.length];
-      effects.push({ ...spawn, ttl: 22, maxTtl: 22 });
+      effects.push({ ...spawn, ttl: levels[currentLevelIndex].spawnLifetime, maxTtl: levels[currentLevelIndex].spawnLifetime });
       nextEffectSpawn += 1;
-      effectSpawnTimer = 7;
+      effectSpawnTimer = levels[currentLevelIndex].spawnCadence;
     } else {
       effectSpawnTimer = 2;
     }
