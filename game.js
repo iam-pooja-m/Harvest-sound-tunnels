@@ -13,6 +13,7 @@ const allowedTransitions = {
 let gameState = "title";
 const heldKeys = new Set();
 const pointer = { x: 0, y: 0, pressed: false };
+const player = { x: 118, y: 270, vx: 0, vy: 0, radius: 12, acceleration: 570, maxSpeed: 220 };
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -50,7 +51,26 @@ function setState(nextState) {
 let previousFrame = 0;
 
 function update(dt) {
-  void dt;
+  if (gameState !== "playing") return;
+  let dx = 0;
+  let dy = 0;
+  if (heldKeys.has("a") || heldKeys.has("arrowleft")) dx -= 1;
+  if (heldKeys.has("d") || heldKeys.has("arrowright")) dx += 1;
+  if (heldKeys.has("w") || heldKeys.has("arrowup")) dy -= 1;
+  if (heldKeys.has("s") || heldKeys.has("arrowdown")) dy += 1;
+  const magnitude = Math.hypot(dx, dy) || 1;
+  player.vx += dx / magnitude * player.acceleration * dt;
+  player.vy += dy / magnitude * player.acceleration * dt;
+  const speed = Math.hypot(player.vx, player.vy);
+  if (speed > player.maxSpeed) {
+    player.vx *= player.maxSpeed / speed;
+    player.vy *= player.maxSpeed / speed;
+  }
+  const damping = Math.exp(-4.2 * dt);
+  player.vx *= damping;
+  player.vy *= damping;
+  player.x = Math.max(player.radius + 18, Math.min(canvas.width - player.radius - 18, player.x + player.vx * dt));
+  player.y = Math.max(92, Math.min(canvas.height - player.radius - 22, player.y + player.vy * dt));
 }
 
 function draw() {
@@ -59,6 +79,23 @@ function draw() {
   ctx.fillStyle = "#79e4d4";
   ctx.font = "16px Trebuchet MS, sans-serif";
   ctx.textAlign = "center";
+  ctx.fillStyle = "#173445";
+  ctx.fillRect(18, 76, canvas.width - 36, canvas.height - 96);
+  ctx.strokeStyle = "rgba(120, 203, 195, 0.15)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(18.5, 76.5, canvas.width - 37, canvas.height - 97);
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(121, 228, 212, 0.15)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#baf7e6";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(player.x + 3, player.y - 3, 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#176a73";
+  ctx.fill();
   const titles = {
     title: "A quiet frequency waits to be found.",
     playing: "Guide the signal through the sound.",
