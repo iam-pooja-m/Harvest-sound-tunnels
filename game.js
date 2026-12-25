@@ -244,14 +244,12 @@ function update(dt) {
 function draw() {
   ctx.fillStyle = "#0b1c2a";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#79e4d4";
-  ctx.font = "16px Trebuchet MS, sans-serif";
-  ctx.textAlign = "center";
   ctx.fillStyle = "#173445";
   ctx.fillRect(18, 76, canvas.width - 36, canvas.height - 96);
   ctx.strokeStyle = "rgba(120, 203, 195, 0.15)";
   ctx.lineWidth = 1;
   ctx.strokeRect(18.5, 76.5, canvas.width - 37, canvas.height - 97);
+
   ctx.beginPath();
   ctx.arc(source.x, source.y, source.radius, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(121, 228, 212, 0.1)";
@@ -263,6 +261,7 @@ function draw() {
   ctx.font = "9px Trebuchet MS, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("SOURCE", source.x, source.y + 3);
+
   ctx.beginPath();
   ctx.arc(receiver.x, receiver.y, receiver.radius, 0, Math.PI * 2);
   ctx.strokeStyle = "rgba(241, 171, 101, 0.7)";
@@ -275,6 +274,7 @@ function draw() {
   ctx.stroke();
   ctx.fillStyle = "#f1c58c";
   ctx.fillText("DOCK", receiver.x, receiver.y + 48);
+
   for (const tunnel of tunnels) {
     ctx.setLineDash([4, 8]);
     ctx.strokeStyle = tunnel.activeFor > 0 ? `${bandColors[tunnel.band]}aa` : "rgba(121, 228, 212, 0.2)";
@@ -292,10 +292,10 @@ function draw() {
       ctx.stroke();
       ctx.fillStyle = "#d7e8df";
       ctx.font = "9px Trebuchet MS, sans-serif";
-      ctx.textAlign = "center";
       ctx.fillText(label, anchor.x, anchor.y + 3);
     }
   }
+
   for (const zone of distortionZones) {
     ctx.fillStyle = "rgba(196, 140, 255, 0.09)";
     ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
@@ -305,7 +305,6 @@ function draw() {
     ctx.setLineDash([]);
     ctx.fillStyle = "#d7b9fa";
     ctx.font = "10px Trebuchet MS, sans-serif";
-    ctx.textAlign = "center";
     ctx.fillText(zone.label, zone.x + zone.width / 2, zone.y + 17);
     ctx.strokeStyle = "rgba(196, 140, 255, 0.23)";
     for (let y = zone.y + 36; y < zone.y + zone.height - 12; y += 28) {
@@ -315,38 +314,59 @@ function draw() {
         if (x === zone.x + 10) ctx.moveTo(x, waveY);
         else ctx.lineTo(x, waveY);
       }
-      for (const effect of effects) {
-        const color = bandColors[effect.band];
-        const fraction = effect.ttl / effect.maxTtl;
-        const warning = effect.ttl <= 1.5;
-        const radius = warning ? 12 * Math.max(0.35, effect.ttl / 1.5) : 12;
-        ctx.globalAlpha = warning ? Math.max(0.25, effect.ttl / 1.5) : 1;
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = `${color}33`;
-        ctx.fill();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.font = "bold 10px Trebuchet MS, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(effect.band[0].toUpperCase(), effect.x, effect.y + 3.5);
-        if (warning) {
-          ctx.fillStyle = "#f4d79d";
-          ctx.font = "8px Trebuchet MS, sans-serif";
-          ctx.fillText("VANISH", effect.x, effect.y - 22);
-        }
-        ctx.globalAlpha = 1;
-      }
       ctx.stroke();
     }
   }
+
+  for (const effect of effects) {
+    const color = bandColors[effect.band];
+    const fraction = effect.ttl / effect.maxTtl;
+    const warning = effect.ttl <= 1.5;
+    const radius = warning ? 12 * Math.max(0.35, effect.ttl / 1.5) : 12;
+    ctx.globalAlpha = warning ? Math.max(0.25, effect.ttl / 1.5) : 1;
+    ctx.beginPath();
+    ctx.arc(effect.x, effect.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = `${color}33`;
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = "bold 10px Trebuchet MS, sans-serif";
+    ctx.fillText(effect.band[0].toUpperCase(), effect.x, effect.y + 3.5);
+    if (warning) {
+      ctx.fillStyle = "#f4d79d";
+      ctx.font = "8px Trebuchet MS, sans-serif";
+      ctx.fillText("VANISH", effect.x, effect.y - 22);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (currentLevelIndex === 0 && tunnels[0]) {
+    const echo = effects.find((effect) => effect.band === tunnels[0].requiredBand);
+    if (echo) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(196, 140, 255, 0.48)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 8]);
+      ctx.beginPath();
+      ctx.moveTo(echo.x + 16, echo.y);
+      ctx.quadraticCurveTo((echo.x + tunnels[0].entry.x) / 2, echo.y - 40, tunnels[0].entry.x - 18, tunnels[0].entry.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#c9a2f0";
+      ctx.font = "10px Trebuchet MS, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("HARVEST → FEED INLET", 205, 326);
+      ctx.restore();
+    }
+  }
+
   ctx.fillStyle = "#d7e8df";
   ctx.font = "12px Trebuchet MS, sans-serif";
   ctx.textAlign = "left";
@@ -363,14 +383,37 @@ function draw() {
   ctx.arc(player.x + 3, player.y - 3, 3, 0, Math.PI * 2);
   ctx.fillStyle = "#176a73";
   ctx.fill();
-  const titles = {
-    title: "A quiet frequency waits to be found.",
-    playing: "Guide the signal through the sound.",
-    levelClear: "Chamber delivered.",
-    win: "The signal found its way home.",
-    lose: "The signal has faded."
-  };
-  ctx.fillText(titles[gameState], canvas.width / 2, canvas.height / 2);
+
+  if (gameState === "title") {
+    ctx.fillStyle = "rgba(5, 15, 24, 0.82)";
+    ctx.fillRect(200, 170, 560, 200);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f2ead7";
+    ctx.font = "bold 28px Trebuchet MS, sans-serif";
+    ctx.fillText("THE FIRST RESONANCE", canvas.width / 2, 235);
+    ctx.fillStyle = "#9cb8ba";
+    ctx.font = "15px Trebuchet MS, sans-serif";
+    ctx.fillText("Harvest a high echo. Feed the inlet. Carry the signal home.", canvas.width / 2, 278);
+    ctx.fillStyle = "#79e4d4";
+    ctx.fillText("Press Enter or click to begin", canvas.width / 2, 322);
+  } else if (gameState !== "playing") {
+    const message = gameState === "levelClear" ? "CHAMBER DELIVERED" :
+      gameState === "win" ? "THE SIGNAL FOUND ITS WAY HOME" : "THE SIGNAL HAS FADED";
+    ctx.fillStyle = "rgba(5, 15, 24, 0.82)";
+    ctx.fillRect(220, 190, 520, 160);
+    ctx.textAlign = "center";
+    ctx.fillStyle = gameState === "lose" ? "#f1ab65" : "#baf7e6";
+    ctx.font = "bold 23px Trebuchet MS, sans-serif";
+    ctx.fillText(message, canvas.width / 2, 260);
+    ctx.fillStyle = "#9cb8ba";
+    ctx.font = "14px Trebuchet MS, sans-serif";
+    ctx.fillText("Press R to try again", canvas.width / 2, 300);
+  } else {
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#9cb8ba";
+    ctx.font = "12px Trebuchet MS, sans-serif";
+    ctx.fillText(levels[currentLevelIndex].name.toUpperCase(), canvas.width - 26, 64);
+  }
 }
 
 function frame(timestamp) {
