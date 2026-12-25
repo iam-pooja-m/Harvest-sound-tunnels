@@ -19,6 +19,8 @@ const distortionZones = [
   { x: 350, y: 90, width: 238, height: 398, band: "high", label: "HIGH HARMONIC" }
 ];
 const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
+const source = { x: 76, y: 270, radius: 26 };
+const receiver = { x: 884, y: 270, radius: 31 };
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -101,6 +103,29 @@ function draw() {
   ctx.strokeStyle = "rgba(120, 203, 195, 0.15)";
   ctx.lineWidth = 1;
   ctx.strokeRect(18.5, 76.5, canvas.width - 37, canvas.height - 97);
+  ctx.beginPath();
+  ctx.arc(source.x, source.y, source.radius, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(121, 228, 212, 0.1)";
+  ctx.fill();
+  ctx.strokeStyle = "#79e4d4";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#baf7e6";
+  ctx.font = "9px Trebuchet MS, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SOURCE", source.x, source.y + 3);
+  ctx.beginPath();
+  ctx.arc(receiver.x, receiver.y, receiver.radius, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(241, 171, 101, 0.7)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(receiver.x, receiver.y, 15, -0.8, 0.8);
+  ctx.strokeStyle = "#f1ab65";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#f1c58c";
+  ctx.fillText("DOCK", receiver.x, receiver.y + 48);
   for (const zone of distortionZones) {
     ctx.fillStyle = "rgba(196, 140, 255, 0.09)";
     ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
