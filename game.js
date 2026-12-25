@@ -2,6 +2,21 @@
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
+const states = ["title", "playing", "levelClear", "win", "lose"];
+const allowedTransitions = {
+  title: ["playing"],
+  playing: ["levelClear", "win", "lose", "title"],
+  levelClear: ["playing", "win", "title"],
+  win: ["playing", "title"],
+  lose: ["playing", "title"]
+};
+let gameState = "title";
+
+function setState(nextState) {
+  if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
+    gameState = nextState;
+  }
+}
 
 let previousFrame = 0;
 
@@ -15,7 +30,14 @@ function draw() {
   ctx.fillStyle = "#79e4d4";
   ctx.font = "16px Trebuchet MS, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("A quiet frequency waits to be found.", canvas.width / 2, canvas.height / 2);
+  const titles = {
+    title: "A quiet frequency waits to be found.",
+    playing: "Guide the signal through the sound.",
+    levelClear: "Chamber delivered.",
+    win: "The signal found its way home.",
+    lose: "The signal has faded."
+  };
+  ctx.fillText(titles[gameState], canvas.width / 2, canvas.height / 2);
 }
 
 function frame(timestamp) {
