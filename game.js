@@ -27,6 +27,7 @@ let effectSpawnPoints;
 let effectSpawnTimer = 7;
 let nextEffectSpawn = 0;
 let roomTime = 0;
+let elapsedTime = 0;
 let blockers = [];
 let hitCooldown = 0;
 const charges = [];
@@ -109,6 +110,7 @@ function loadLevel(index) {
   effectSpawnTimer = level.spawnCadence;
   nextEffectSpawn = 0;
   roomTime = 0;
+  elapsedTime = 0;
   blockers = level.blockerPaths.map((blocker) => ({ ...blocker, x: blocker.x, y: blocker.y }));
   hitCooldown = 0;
   maxCharges = level.maxCharges;
@@ -159,6 +161,7 @@ let previousFrame = 0;
 function update(dt) {
   if (gameState !== "playing") return;
   roomTime += dt;
+  elapsedTime += dt;
   for (const effect of effects) effect.ttl -= dt;
   effects = effects.filter((effect) => effect.ttl > 0);
   effectSpawnTimer -= dt;
@@ -436,7 +439,19 @@ function draw() {
   ctx.fillStyle = "#d7e8df";
   ctx.font = "12px Trebuchet MS, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(`SIGNAL ${Math.ceil(signal.stability)}%  ·  ${signal.band.toUpperCase()}`, 26, 64);
+  ctx.fillText(`ROOM ${currentLevelIndex + 1}/2`, 26, 50);
+  ctx.fillText(`${signal.band.toUpperCase()} BAND`, 140, 50);
+  ctx.fillStyle = "rgba(215, 232, 223, 0.15)";
+  ctx.fillRect(26, 58, 150, 8);
+  ctx.fillStyle = signal.stability > 30 ? bandColors[signal.band] : "#f1ab65";
+  ctx.fillRect(26, 58, 150 * signal.stability / 100, 8);
+  ctx.strokeStyle = "rgba(215, 232, 223, 0.45)";
+  ctx.strokeRect(26.5, 58.5, 149, 7);
+  ctx.fillStyle = "#d7e8df";
+  ctx.fillText(`STABILITY ${Math.ceil(signal.stability)}%`, 184, 66);
+  ctx.fillText(`CHARGES ${charges.length}/${maxCharges}`, 350, 66);
+  ctx.textAlign = "right";
+  ctx.fillText(`${Math.floor(elapsedTime / 60).toString().padStart(2, "0")}:${Math.floor(elapsedTime % 60).toString().padStart(2, "0")}`, canvas.width - 26, 66);
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(121, 228, 212, 0.15)";
@@ -478,7 +493,7 @@ function draw() {
     ctx.textAlign = "right";
     ctx.fillStyle = "#9cb8ba";
     ctx.font = "12px Trebuchet MS, sans-serif";
-    ctx.fillText(levels[currentLevelIndex].name.toUpperCase(), canvas.width - 26, 64);
+    ctx.fillText(levels[currentLevelIndex].name.toUpperCase(), canvas.width - 26, 50);
   }
 }
 
