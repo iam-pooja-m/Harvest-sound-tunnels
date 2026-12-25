@@ -10,7 +10,7 @@ Open `index.html` in a modern desktop browser. The game uses only HTML, CSS, Can
 
 - **WASD / Arrow keys** — move the carrier.
 - **E / Space** — harvest a nearby echo or emit a buffered charge at a nearby tunnel inlet.
-- **Mouse click** — click an echo to harvest it, or click near the carrier to pulse toward the nearest echo/tunnel.
+- **Mouse click** — click an echo or tunnel node to steer the carrier toward it; clicking a tunnel node emits a matching buffered charge when the carrier arrives. Click elsewhere in the chamber to steer to that point.
 - **R** — restart the current room.
 - **Enter / click** — start or continue past an overlay.
 
@@ -59,5 +59,9 @@ The three resonance bands are **low**, **mid**, and **high**. Distortion fields 
 
 ### Stage 6 — Polish, QA & Release
 - [x] 28. Sprite polish and wave particles
-- [ ] 29. Balance and edge-case playtest
+- [x] 29. Balance and edge-case playtest
 - [ ] 30. Cleanup and release
+
+## QA notes
+
+Verified in-browser from the standalone `index.html`: Level 1 delivery using keyboard controls, echo harvesting and tunnel traversal using mouse targeting, Level 2 loading, and keyboard restart. The browser reported no JavaScript runtime errors during these checks.

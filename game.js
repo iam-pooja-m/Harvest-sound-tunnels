@@ -13,6 +13,8 @@ const allowedTransitions = {
 let gameState = "title";
 const heldKeys = new Set();
 const pointer = { x: 0, y: 0, pressed: false, clicked: false };
+let mouseTarget = null;
+let mousePulse = false;
 const player = { x: 118, y: 270, vx: 0, vy: 0, radius: 12, acceleration: 570, maxSpeed: 220 };
 const signal = { stability: 100, band: "mid", shieldBand: null };
 const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
@@ -122,6 +124,10 @@ function loadLevel(index) {
   charges.length = 0;
   dockTimer = 0;
   traversal = null;
+  mouseTarget = null;
+  mousePulse = false;
+  actionRequested = false;
+  player.hitFlash = 0;
 }
 
 function burstParticles(x, y, color, count) {
@@ -176,6 +182,8 @@ function restartLevel() {
   heldKeys.clear();
   actionRequested = false;
   pointer.clicked = false;
+  mouseTarget = null;
+  mousePulse = false;
   setState("playing");
 }
 
@@ -226,6 +234,26 @@ canvas.addEventListener("pointerdown", (event) => {
     restartLevel();
   } else if (gameState !== "playing") {
     advanceFromOverlay();
+  } else {
+    const effect = effects.reduce((closest, candidate) =>
+      Math.hypot(candidate.x - pointer.x, candidate.y - pointer.y) <
+        (closest ? Math.hypot(closest.x - pointer.x, closest.y - pointer.y) : Infinity) ? candidate : closest, null);
+    const tunnel = tunnels.reduce((closest, candidate) => {
+      const anchors = [candidate.entry, candidate.exit];
+      const anchor = anchors.find((point) => Math.hypot(point.x - pointer.x, point.y - pointer.y) < 30);
+      return anchor && (!closest || Math.hypot(anchor.x - pointer.x, anchor.y - pointer.y) <
+        Math.hypot(closest.x - pointer.x, closest.y - pointer.y)) ? { ...candidate, target: candidate.entry } : closest;
+    }, null);
+    if (effect && Math.hypot(effect.x - pointer.x, effect.y - pointer.y) < 30) {
+      mouseTarget = { x: effect.x, y: effect.y };
+      mousePulse = false;
+    } else if (tunnel) {
+      mouseTarget = { ...tunnel.target };
+      mousePulse = true;
+    } else {
+      mouseTarget = { x: pointer.x, y: pointer.y };
+      mousePulse = false;
+    }
   }
 });
 window.addEventListener("pointerup", () => { pointer.pressed = false; });
@@ -289,6 +317,21 @@ function update(dt) {
     if (heldKeys.has("d") || heldKeys.has("arrowright")) dx += 1;
     if (heldKeys.has("w") || heldKeys.has("arrowup")) dy -= 1;
     if (heldKeys.has("s") || heldKeys.has("arrowdown")) dy += 1;
+    if (dx === 0 && dy === 0 && mouseTarget) {
+      const targetX = mouseTarget.x - player.x;
+      const targetY = mouseTarget.y - player.y;
+      const distance = Math.hypot(targetX, targetY);
+      if (distance <= 18) {
+        mouseTarget = null;
+        if (mousePulse) actionRequested = true;
+        mousePulse = false;
+        player.vx = 0;
+        player.vy = 0;
+      } else {
+        dx = targetX / distance;
+        dy = targetY / distance;
+      }
+    }
     const magnitude = Math.hypot(dx, dy) || 1;
     player.vx += dx / magnitude * player.acceleration * dt;
     player.vy += dy / magnitude * player.acceleration * dt;
@@ -567,6 +610,33 @@ function draw() {
   ctx.textAlign = "center";
   ctx.font = "10px Trebuchet MS, sans-serif";
   ctx.fillText("RESTART  [R]", 877, 24);
+  const speed = Math.hypot(player.vx, player.vy);
+  if (speed > 18) {
+    const directionX = player.vx / speed;
+    const directionY = player.vy / speed;
+    const perpendicularX = -directionY;
+    const perpendicularY = directionX;
+    ctx.strokeStyle = bandColors[signal.band];
+    ctx.lineWidth = 1.4;
+    for (let index = 1; index <= 3; index += 1) {
+      const distance = index * 8;
+      const wave = Math.sin(roomTime * 9 - index * 0.8) * 4;
+      ctx.globalAlpha = 0.35 - index * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(
+        player.x - directionX * distance + perpendicularX * wave,
+        player.y - directionY * distance + perpendicularY * wave
+      );
+      ctx.quadraticCurveTo(
+        player.x - directionX * (distance + 6) + perpendicularX * (wave + 5),
+        player.y - directionY * (distance + 6) + perpendicularY * (wave + 5),
+        player.x - directionX * (distance + 12) - perpendicularX * wave,
+        player.y - directionY * (distance + 12) - perpendicularY * wave
+      );
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(121, 228, 212, 0.15)";
