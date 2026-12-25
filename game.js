@@ -21,6 +21,9 @@ const distortionZones = [
 const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
 const source = { x: 76, y: 270, radius: 26 };
 const receiver = { x: 884, y: 270, radius: 31 };
+const tunnels = [
+  { id: "chime", entry: { x: 320, y: 270 }, exit: { x: 620, y: 270 }, band: "high", activeFor: 0, duration: 8 }
+];
 let dockTimer = 0;
 let effects = [
   { x: 280, y: 270, band: "high", ttl: 24, maxTtl: 24 },
@@ -156,6 +159,27 @@ function draw() {
   ctx.stroke();
   ctx.fillStyle = "#f1c58c";
   ctx.fillText("DOCK", receiver.x, receiver.y + 48);
+  for (const tunnel of tunnels) {
+    ctx.setLineDash([4, 8]);
+    ctx.strokeStyle = "rgba(121, 228, 212, 0.2)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tunnel.entry.x, tunnel.entry.y);
+    ctx.quadraticCurveTo((tunnel.entry.x + tunnel.exit.x) / 2, tunnel.entry.y - 90, tunnel.exit.x, tunnel.exit.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const [anchor, label] of [[tunnel.entry, "IN"], [tunnel.exit, "OUT"]]) {
+      ctx.beginPath();
+      ctx.arc(anchor.x, anchor.y, 18, 0, Math.PI * 2);
+      ctx.strokeStyle = tunnel.activeFor > 0 ? bandColors[tunnel.band] : "rgba(200, 224, 215, 0.42)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#d7e8df";
+      ctx.font = "9px Trebuchet MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, anchor.x, anchor.y + 3);
+    }
+  }
   for (const zone of distortionZones) {
     ctx.fillStyle = "rgba(196, 140, 255, 0.09)";
     ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
