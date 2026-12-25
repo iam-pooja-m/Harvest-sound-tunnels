@@ -22,44 +22,50 @@ const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
 const source = { x: 76, y: 270, radius: 26 };
 const receiver = { x: 884, y: 270, radius: 31 };
 let dockTimer = 0;
+let effects = [
+  { x: 280, y: 270, band: "high", ttl: 24, maxTtl: 24 },
+  { x: 652, y: 382, band: "low", ttl: 30, maxTtl: 30 }
+];
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
     gameState = nextState;
   }
-
-  function canvasPoint(event) {
-    const bounds = canvas.getBoundingClientRect();
-    return {
-      x: (event.clientX - bounds.left) * canvas.width / bounds.width,
-      y: (event.clientY - bounds.top) * canvas.height / bounds.height
-    };
-  }
-
-  window.addEventListener("keydown", (event) => {
-    const key = event.key.toLowerCase();
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
-      event.preventDefault();
-    }
-    heldKeys.add(key);
-    if (key === "enter" && gameState === "title") setState("playing");
-    if (key === "r") setState("playing");
-  });
-
-  window.addEventListener("keyup", (event) => heldKeys.delete(event.key.toLowerCase()));
-  canvas.addEventListener("pointermove", (event) => Object.assign(pointer, canvasPoint(event)));
-  canvas.addEventListener("pointerdown", (event) => {
-    Object.assign(pointer, canvasPoint(event));
-    pointer.pressed = true;
-    if (gameState === "title") setState("playing");
-  });
-  window.addEventListener("pointerup", () => { pointer.pressed = false; });
 }
+
+function canvasPoint(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+    y: (event.clientY - bounds.top) * canvas.height / bounds.height
+  };
+}
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+    event.preventDefault();
+  }
+  heldKeys.add(key);
+  if (key === "enter" && gameState === "title") setState("playing");
+  if (key === "r") setState("playing");
+});
+
+window.addEventListener("keyup", (event) => heldKeys.delete(event.key.toLowerCase()));
+canvas.addEventListener("pointermove", (event) => Object.assign(pointer, canvasPoint(event)));
+canvas.addEventListener("pointerdown", (event) => {
+  Object.assign(pointer, canvasPoint(event));
+  pointer.pressed = true;
+  if (gameState === "title") setState("playing");
+});
+window.addEventListener("pointerup", () => { pointer.pressed = false; });
 
 let previousFrame = 0;
 
 function update(dt) {
   if (gameState !== "playing") return;
+  for (const effect of effects) effect.ttl -= dt;
+  effects = effects.filter((effect) => effect.ttl > 0);
   for (const zone of distortionZones) {
     const inZone = player.x > zone.x && player.x < zone.x + zone.width &&
       player.y > zone.y && player.y < zone.y + zone.height;
@@ -151,6 +157,26 @@ function draw() {
         const waveY = y + Math.sin(x * 0.035 + y * 0.01) * 4;
         if (x === zone.x + 10) ctx.moveTo(x, waveY);
         else ctx.lineTo(x, waveY);
+      }
+      for (const effect of effects) {
+        const color = bandColors[effect.band];
+        const fraction = effect.ttl / effect.maxTtl;
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = `${color}33`;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = "bold 10px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(effect.band[0].toUpperCase(), effect.x, effect.y + 3.5);
       }
       ctx.stroke();
     }
