@@ -12,7 +12,7 @@ const allowedTransitions = {
 };
 let gameState = "title";
 const heldKeys = new Set();
-const pointer = { x: 0, y: 0, pressed: false };
+const pointer = { x: 0, y: 0, pressed: false, clicked: false };
 const player = { x: 118, y: 270, vx: 0, vy: 0, radius: 12, acceleration: 570, maxSpeed: 220 };
 const signal = { stability: 100, band: "mid", shieldBand: null };
 const distortionZones = [
@@ -26,6 +26,9 @@ let effects = [
   { x: 280, y: 270, band: "high", ttl: 24, maxTtl: 24 },
   { x: 652, y: 382, band: "low", ttl: 30, maxTtl: 30 }
 ];
+const charges = [];
+const maxCharges = 2;
+let actionRequested = false;
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -47,6 +50,7 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
   }
   heldKeys.add(key);
+  if (key === "e" || key === " ") actionRequested = true;
   if (key === "enter" && gameState === "title") setState("playing");
   if (key === "r") setState("playing");
 });
@@ -56,6 +60,7 @@ canvas.addEventListener("pointermove", (event) => Object.assign(pointer, canvasP
 canvas.addEventListener("pointerdown", (event) => {
   Object.assign(pointer, canvasPoint(event));
   pointer.pressed = true;
+  pointer.clicked = true;
   if (gameState === "title") setState("playing");
 });
 window.addEventListener("pointerup", () => { pointer.pressed = false; });
@@ -97,6 +102,18 @@ function update(dt) {
   player.vy *= damping;
   player.x = Math.max(player.radius + 18, Math.min(canvas.width - player.radius - 18, player.x + player.vx * dt));
   player.y = Math.max(92, Math.min(canvas.height - player.radius - 22, player.y + player.vy * dt));
+  const effectIndex = effects.findIndex((effect) =>
+    Math.hypot(player.x - effect.x, player.y - effect.y) < 28 ||
+    (pointer.clicked && Math.hypot(pointer.x - effect.x, pointer.y - effect.y) < 26 &&
+      Math.hypot(player.x - effect.x, player.y - effect.y) < 110)
+  );
+  if (effectIndex >= 0 && charges.length < maxCharges &&
+      (actionRequested || pointer.clicked || Math.hypot(player.x - effects[effectIndex].x, player.y - effects[effectIndex].y) < 20)) {
+    charges.push(effects[effectIndex].band);
+    effects.splice(effectIndex, 1);
+  }
+  actionRequested = false;
+  pointer.clicked = false;
   if (Math.hypot(player.x - receiver.x, player.y - receiver.y) < receiver.radius + 8 && signal.stability > 0) {
     dockTimer += dt;
     if (dockTimer >= 1.2) setState("levelClear");
