@@ -28,6 +28,7 @@ let effectSpawnTimer = 7;
 let nextEffectSpawn = 0;
 let roomTime = 0;
 let blockers = [];
+let hitCooldown = 0;
 const charges = [];
 let maxCharges = 2;
 let actionRequested = false;
@@ -109,6 +110,7 @@ function loadLevel(index) {
   nextEffectSpawn = 0;
   roomTime = 0;
   blockers = level.blockerPaths.map((blocker) => ({ ...blocker, x: blocker.x, y: blocker.y }));
+  hitCooldown = 0;
   maxCharges = level.maxCharges;
   charges.length = 0;
   dockTimer = 0;
@@ -243,7 +245,36 @@ function update(dt) {
     const offset = Math.sin(roomTime * blocker.speed) * blocker.range;
     blocker.currentX = blocker.x + (blocker.axis === "x" ? offset : 0);
     blocker.currentY = blocker.y + (blocker.axis === "y" ? offset : 0);
+    const nearestX = Math.max(blocker.currentX, Math.min(player.x, blocker.currentX + blocker.width));
+    const nearestY = Math.max(blocker.currentY, Math.min(player.y, blocker.currentY + blocker.height));
+    const deltaX = player.x - nearestX;
+    const deltaY = player.y - nearestY;
+    const distance = Math.hypot(deltaX, deltaY);
+    if (distance < player.radius) {
+      let normalX = distance > 0 ? deltaX / distance : (player.x < blocker.currentX + blocker.width / 2 ? -1 : 1);
+      let normalY = distance > 0 ? deltaY / distance : 0;
+      if (distance === 0 && Math.abs(player.y - (blocker.currentY + blocker.height / 2)) >
+          Math.abs(player.x - (blocker.currentX + blocker.width / 2))) {
+        normalX = 0;
+        normalY = player.y < blocker.currentY + blocker.height / 2 ? -1 : 1;
+      }
+      const overlap = player.radius - distance;
+      player.x += normalX * overlap;
+      player.y += normalY * overlap;
+      const velocityIntoSurface = player.vx * normalX + player.vy * normalY;
+      if (velocityIntoSurface < 0) {
+        player.vx -= 1.5 * velocityIntoSurface * normalX;
+        player.vy -= 1.5 * velocityIntoSurface * normalY;
+      }
+      if (hitCooldown <= 0) {
+        signal.stability = Math.max(0, signal.stability - 5);
+        hitCooldown = 0.65;
+        player.hitFlash = 0.22;
+      }
+    }
   }
+  hitCooldown = Math.max(0, hitCooldown - dt);
+  player.hitFlash = Math.max(0, (player.hitFlash || 0) - dt);
   const effectIndex = effects.findIndex((effect) =>
     Math.hypot(player.x - effect.x, player.y - effect.y) < 28 ||
     (pointer.clicked && Math.hypot(pointer.x - effect.x, pointer.y - effect.y) < 26 &&
@@ -280,7 +311,7 @@ function draw() {
   ctx.strokeStyle = "#79e4d4";
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = "#baf7e6";
+  ctx.fillStyle = player.hitFlash > 0 ? "#ffb07a" : "#baf7e6";
   ctx.font = "9px Trebuchet MS, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("SOURCE", source.x, source.y + 3);
