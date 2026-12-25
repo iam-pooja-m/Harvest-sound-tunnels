@@ -21,6 +21,7 @@ const distortionZones = [
 const bandColors = { low: "#f1ab65", mid: "#79e4d4", high: "#c48cff" };
 const source = { x: 76, y: 270, radius: 26 };
 const receiver = { x: 884, y: 270, radius: 31 };
+let dockTimer = 0;
 
 function setState(nextState) {
   if (states.includes(nextState) && allowedTransitions[gameState].includes(nextState)) {
@@ -90,6 +91,12 @@ function update(dt) {
   player.vy *= damping;
   player.x = Math.max(player.radius + 18, Math.min(canvas.width - player.radius - 18, player.x + player.vx * dt));
   player.y = Math.max(92, Math.min(canvas.height - player.radius - 22, player.y + player.vy * dt));
+  if (Math.hypot(player.x - receiver.x, player.y - receiver.y) < receiver.radius + 8 && signal.stability > 0) {
+    dockTimer += dt;
+    if (dockTimer >= 1.2) setState("levelClear");
+  } else {
+    dockTimer = 0;
+  }
 }
 
 function draw() {
